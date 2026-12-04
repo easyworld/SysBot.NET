@@ -37,12 +37,19 @@ public abstract class RoutineExecutor<T>(IConsoleBotManaged<IConsoleConnection, 
         Connection.Connect();
         Log("Initializing connection with console...");
         await InitialStartup(token).ConfigureAwait(false);
-        await MainLoop(token).ConfigureAwait(false);
-        Connection.Disconnect();
+        try
+        {
+            await MainLoop(token).ConfigureAwait(false);
+        }
+        finally
+        {
+            Connection.Disconnect();
+        }
     }
 
     public abstract Task MainLoop(CancellationToken token);
     public abstract Task InitialStartup(CancellationToken token);
     public abstract void SoftStop();
     public abstract Task HardStop();
+    public abstract void Resume();
 }

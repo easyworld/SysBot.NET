@@ -2,8 +2,8 @@ using FluentAssertions;
 using PKHeX.Core;
 using SysBot.Pokemon;
 using SysBot.Pokemon.Helpers;
+using System;
 using System.Diagnostics;
-using System.IO;
 using Xunit;
 
 namespace SysBot.Tests;
@@ -118,20 +118,21 @@ public class TranslatorTests
             pkm.IsShiny.Should().BeTrue();
     }
 
-    [Theory]
-    [InlineData("C:\\Users\\easyworld\\Downloads\\boxdata Box 2.bin")]
-    public void TestLegalZAFile(string file)
+    [Fact]
+    public void TestLegalZABoxData()
     {
-        var bytes = File.ReadAllBytes(file);
-        FileTradeHelper<PA9>.Bin2List(bytes).ForEach(pkm =>
-        {
-            pkm.Should().NotBeNull();
-            (pkm is PA9).Should().BeTrue();
-            var la = new LegalityAnalysis(pkm);
-            if (!la.Valid)
-                Trace.WriteLine(la.Report());
-            pkm.CanBeTraded(la.EncounterOriginal).Should().BeTrue();
-            la.Valid.Should().BeTrue();
-        });
+        var sav = AutoLegalityWrapper.GetTrainerInfo<PA9>();
+        var template = AutoLegalityWrapper.GetTemplate(new ShowdownSet("Pikachu"));
+        var pikachu = Assert.IsType<PA9>(sav.GetLegal(template, out _));
+
+        const int slotSize = 408;
+        var box = new byte[2 * slotSize];
+        pikachu.WriteEncryptedDataParty(box.AsSpan(slotSize, pikachu.SIZE_PARTY));
+
+        var pkm = Assert.Single(FileTradeHelper<PA9>.Bin2List(box));
+        pkm.Species.Should().Be((ushort)Species.Pikachu);
+        var la = new LegalityAnalysis(pkm);
+        la.Valid.Should().BeTrue(la.Report());
+        pkm.CanBeTraded(la.EncounterOriginal).Should().BeTrue();
     }
 }
