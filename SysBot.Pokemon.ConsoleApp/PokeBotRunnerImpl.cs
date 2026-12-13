@@ -30,7 +30,7 @@ public class PokeBotRunnerImpl<T> : PokeBotRunner<T> where T : PKM, new()
         AddQQBot(Hub.Config.QQ);
         AddBilibiliBot(Hub.Config.Bilibili);
         AddDodoBot(Hub.Config.Dodo);
-        AddKookBot(Hub.Config.Kook.Token);
+        AddKookBot(Hub.Config.Kook);
     }
 
     private void AddTwitchBot(TwitchSettings config)
@@ -85,9 +85,10 @@ public class PokeBotRunnerImpl<T> : PokeBotRunner<T> where T : PKM, new()
         Dodo = new DodoBot<T>(config, Hub);
     }
 
-    private void AddKookBot(string apiToken)
+    private void AddKookBot(KookSettings config)
     {
-        if (string.IsNullOrWhiteSpace(apiToken))
+        var apiToken = config.Token;
+        if (string.IsNullOrWhiteSpace(apiToken) || config.ChannelId == 0)
             return;
         var bot = new KookBot<T>(this);
         Task.Run(() => bot.MainAsync(apiToken, CancellationToken.None), CancellationToken.None);
